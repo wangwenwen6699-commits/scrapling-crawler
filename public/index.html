@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scrapling 抓取服务</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: rgba(20, 27, 48, 0.86);
+    --line: rgba(129, 150, 200, 0.18);
+    --text: #e8edf9;
+    --muted: #8f9dbb;
+    --accent: #5b8cff;
+    --accent-2: #33d6a6;
+    --danger: #ff6b81;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 40px 20px 72px;
+    background:
+      radial-gradient(900px 520px at 12% -10%, rgba(91, 140, 255, 0.22), transparent 60%),
+      radial-gradient(760px 480px at 92% 0%, rgba(51, 214, 166, 0.16), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: 0.2px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .badge {
+    display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; color: #0b1020; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    vertical-align: middle; font-weight: 600;
+  }
+  form {
+    margin-top: 26px; padding: 20px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--panel); backdrop-filter: blur(8px);
+    display: grid; gap: 14px; grid-template-columns: 1fr 220px 110px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--muted); letter-spacing: 0.4px; }
+  input {
+    width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line);
+    background: rgba(9, 13, 26, 0.75); color: var(--text); font-size: 14px; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.16); }
+  button {
+    grid-column: 1 / -1; padding: 12px 18px; border: 0; border-radius: 10px; cursor: pointer;
+    font-size: 15px; font-weight: 600; color: #08101f;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(1px); }
+  button:disabled { filter: grayscale(0.5); cursor: progress; }
+  .status { margin-top: 18px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .status.error { color: var(--danger); }
+  .results { margin-top: 8px; display: grid; gap: 16px; }
+  .card {
+    padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--panel);
+  }
+  .card h2 { font-size: 14px; margin: 0 0 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.6px; }
+  .meta { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .meta div { font-size: 13px; color: var(--muted); word-break: break-all; }
+  .meta b { display: block; margin-top: 4px; color: var(--text); font-size: 14px; font-weight: 500; }
+  ul.plain { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.9; }
+  ul.plain li span { color: var(--muted); font-size: 12px; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td a { color: var(--accent); text-decoration: none; word-break: break-all; }
+  td a:hover { text-decoration: underline; }
+  pre {
+    margin: 0; padding: 14px; border-radius: 10px; background: rgba(6, 10, 20, 0.9);
+    border: 1px solid var(--line); font-size: 12px; line-height: 1.6; max-height: 420px; overflow: auto;
+  }
+  .text { font-size: 14px; line-height: 1.8; color: #cdd7ee; white-space: pre-wrap; word-break: break-word; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  @media (max-width: 720px) {
+    form { grid-template-columns: 1fr; }
+    body { padding: 24px 14px 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Scrapling 抓取服务<span class="badge">node engine</span></h1>
+    <p>输入目标地址即可获取标题、描述、标题结构、链接与正文文本；填入 CSS 选择器可额外抽取结构化条目。本地可用 Scrapling 引擎执行同一份契约的抓取。</p>
+  </header>
+
+  <form id="form">
+    <div class="field full">
+      <label for="url">目标地址</label>
+      <input id="url" name="url" type="url" placeholder="https://example.com" required autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="selector">CSS 选择器（可选）</label>
+      <input id="selector" name="selector" type="text" placeholder=".article, li.item > a" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="limit">最多抽取条目</label>
+      <input id="limit" name="limit" type="number" min="1" max="200" value="20" />
+    </div>
+    <button id="submit" type="submit">开始抓取</button>
+  </form>
+
+  <div class="status" id="status"></div>
+  <div class="results" id="results"></div>
+</div>
+
+<script>
+const form = document.getElementById('form');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+const submitBtn = document.getElementById('submit');
+let activeController = null;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function setStatus(text, isError = false) {
+  statusEl.textContent = text;
+  statusEl.classList.toggle('error', isError);
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (activeController) activeController.abort();
+  activeController = new AbortController();
+  submitBtn.disabled = true;
+  resultsEl.innerHTML = '';
+  setStatus('正在抓取，请稍候…');
+
+  const payload = {
+    url: document.getElementById('url').value.trim(),
+    selector: document.getElementById('selector').value.trim(),
+    limit: Number(document.getElementById('limit').value) || 20
+  };
+
+  try {
+    const res = await fetch('/api/scrape', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: activeController.signal
+    });
+    const body = await res.json();
+    if (!res.ok || !body.ok) throw new Error(body.error || '抓取失败');
+    render(body.data);
+    setStatus(`抓取完成：HTTP ${body.data.status} · ${body.data.elapsed_ms} ms · 引擎 ${body.data.engine}`);
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    setStatus(error.message, true);
+  } finally {
+    submitBtn.disabled = false;
+    activeController = null;
+  }
+});
+
+function render(data) {
+  const headings = data.headings?.length
+    ? `<ul class="plain">${data.headings.map((h) => `<li><span>H${h.level}</span>${escapeHtml(h.text)}</li>`).join('')}</ul>`
+    : '<div class="hint">未发现 h1–h3 标题</div>';
+
+  const links = data.links?.length
+    ? `<table><thead><tr><th style="width:38%">文本</th><th>链接</th></tr></thead><tbody>${data.links
+        .slice(0, 40)
+        .map((l) => `<tr><td>${escapeHtml(l.text) || '<span class="hint">—</span>'}</td><td><a href="${escapeHtml(l.href)}" target="_blank" rel="noreferrer">${escapeHtml(l.href)}</a></td></tr>`)
+        .join('')}</tbody></table>`
+    : '<div class="hint">未提取到链接</div>';
+
+  const items = data.items?.length
+    ? `<table><thead><tr><th style="width:64%">内容</th><th>链接</th></tr></thead><tbody>${data.items
+        .map((it) => `<tr><td>${escapeHtml(it.text) || '<span class="hint">—</span>'}</td><td>${it.href ? `<a href="${escapeHtml(it.href)}" target="_blank" rel="noreferrer">打开</a>` : '<span class="hint">—</span>'}</td></tr>`)
+        .join('')}</tbody></table>`
+    : '<div class="hint">未使用选择器或没有匹配的条目</div>';
+
+  resultsEl.innerHTML = `
+    <div class="card">
+      <h2>概览</h2>
+      <div class="meta">
+        <div>标题<b>${escapeHtml(data.title) || '—'}</b></div>
+        <div>HTTP 状态<b>${escapeHtml(data.status)}</b></div>
+        <div>最终地址<b>${escapeHtml(data.final_url)}</b></div>
+        <div>描述<b>${escapeHtml(data.description) || '—'}</b></div>
+      </div>
+    </div>
+    <div class="card"><h2>标题结构</h2>${headings}</div>
+    <div class="card"><h2>链接（前 40 条）</h2>${links}</div>
+    <div class="card"><h2>选择器抽取结果</h2>${items}</div>
+    <div class="card"><h2>正文文本</h2><div class="text">${escapeHtml(data.text) || '—'}</div></div>
+    <div class="card"><h2>原始 JSON</h2><pre>${escapeHtml(JSON.stringify(data, null, 2))}</pre></div>
+  `;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "scrapling-crawler-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scrapling crawler project: local Scrapling engine plus deployable Node.js scrape service",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0"
+  }
+}
